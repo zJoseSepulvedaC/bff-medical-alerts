@@ -16,6 +16,7 @@ import java.util.List;
 public class AlertaMedicaController {
 
     private final AlertaMedicaRepository repository;
+    private final org.springframework.amqp.rabbit.core.RabbitTemplate rabbitTemplate;
 
     @GetMapping
     public ResponseEntity<List<AlertaMedica>> getAllAlertas() {
@@ -37,11 +38,27 @@ public class AlertaMedicaController {
             alerta.getValorLectura() == null ||
             alerta.getEstadoAlerta() == null || alerta.getEstadoAlerta().trim().isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("Error de validación: Todos los campos (rutPaciente, nombrePaciente, signoVital, valorLectura, estadoAlerta) son requeridos y no deben estar vacíos.");
+                    .body("Error de validación: Todos los campos son requeridos.");
         }
         
-        AlertaMedica nuevaAlerta = repository.save(alerta);
-        return ResponseEntity.status(HttpStatus.CREATED).body(nuevaAlerta);
+        // Configurar fecha de registro por si viene nula
+        if (alerta.getFechaRegistro() == null) {
+            alerta.setFechaRegistro(java.time.LocalDateTime.now());
+        }
+
+        // Rol Productor 1: Publicar el mensaje en el Fanout Exchange de forma asíncrona
+        try {
+            rabbitTemplate.convertAndSend(
+                cl.duocuc.alertas.bff_medical_alerts.config.RabbitMQConfig.EXCHANGE_NAME,
+                "", // En un Fanout Exchange el Routing Key se deja vacío
+                alerta
+            );
+            return ResponseEntity.status(HttpStatus.ACCEPTED)
+                    .body("Alerta recibida e ingresada al Fanout Exchange de RabbitMQ exitosamente.");
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error al publicar la alerta en la cola: " + e.getMessage());
+        }
     }
 
     @PutMapping("/{id}")
