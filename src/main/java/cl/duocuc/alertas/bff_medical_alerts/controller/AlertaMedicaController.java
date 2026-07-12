@@ -1,10 +1,12 @@
 package cl.duocuc.alertas.bff_medical_alerts.controller;
 
+import cl.duocuc.alertas.bff_medical_alerts.config.KafkaConfig;
 import cl.duocuc.alertas.bff_medical_alerts.model.AlertaMedica;
 import cl.duocuc.alertas.bff_medical_alerts.repository.AlertaMedicaRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -16,7 +18,7 @@ import java.util.List;
 public class AlertaMedicaController {
 
     private final AlertaMedicaRepository repository;
-    private final org.springframework.amqp.rabbit.core.RabbitTemplate rabbitTemplate;
+    private final KafkaTemplate<String, AlertaMedica> kafkaTemplate;
 
     @GetMapping
     public ResponseEntity<List<AlertaMedica>> getAllAlertas() {
@@ -41,23 +43,18 @@ public class AlertaMedicaController {
                     .body("Error de validación: Todos los campos son requeridos.");
         }
         
-        // Configurar fecha de registro por si viene nula
         if (alerta.getFechaRegistro() == null) {
             alerta.setFechaRegistro(java.time.LocalDateTime.now());
         }
 
-        // Rol Productor 1: Publicar el mensaje en el Fanout Exchange de forma asíncrona
+        // Publicar la lectura recibida en el tópico "senales_vitales" para que el VitalsProcessor la procese
         try {
-            rabbitTemplate.convertAndSend(
-                cl.duocuc.alertas.bff_medical_alerts.config.RabbitMQConfig.EXCHANGE_NAME,
-                "", // En un Fanout Exchange el Routing Key se deja vacío
-                alerta
-            );
+            kafkaTemplate.send(KafkaConfig.TOPIC_SENALES, alerta.getRutPaciente(), alerta);
             return ResponseEntity.status(HttpStatus.ACCEPTED)
-                    .body("Alerta recibida e ingresada al Fanout Exchange de RabbitMQ exitosamente.");
+                    .body("Lectura de señal vital recibida y enviada al clúster Kafka con éxito.");
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error al publicar la alerta en la cola: " + e.getMessage());
+                    .body("Error al publicar la alerta en Kafka: " + e.getMessage());
         }
     }
 
