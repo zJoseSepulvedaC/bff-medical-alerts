@@ -1,0 +1,10 @@
+_format_version: "3.0"
+
+services:
+  - name: bff-medical-alerts-service
+    url: http://bff-medical-alerts:8080
+    routes:
+      - name: bff-medical-alerts-route
+        paths:
+          - /api
+        strip_path: false

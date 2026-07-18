@@ -1,11 +1,11 @@
 package cl.duocuc.alertas.bff_medical_alerts.consumer;
 
-import cl.duocuc.alertas.bff_medical_alerts.config.KafkaConfig;
+import cl.duocuc.alertas.bff_medical_alerts.config.RabbitMQConfig;
 import cl.duocuc.alertas.bff_medical_alerts.model.AlertaMedica;
 import cl.duocuc.alertas.bff_medical_alerts.repository.AlertaMedicaRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -15,11 +15,11 @@ public class AlertsDbConsumer {
 
     private final AlertaMedicaRepository repository;
 
-    // Consume notificaciones del tópico "alertas" (valores anómalos detectados)
-    @KafkaListener(topics = KafkaConfig.TOPIC_ALERTAS, groupId = "medical-alerts-db-group")
+    // Consume notificaciones de la cola "alertas_queue" de RabbitMQ (Función 2 de Colas)
+    @RabbitListener(queues = RabbitMQConfig.QUEUE_ALERTAS)
     public void consumeAndSaveAlert(AlertaMedica alerta) {
         log.info("==========================================================");
-        log.info("[CONSUMIDOR 2 - BASE DE DATOS]: Recibida anomalía desde Kafka.");
+        log.info("[CONSUMIDOR 2 - RABBITMQ A BD]: Recibida anomalía desde RabbitMQ.");
         log.info("Paciente : {} ({})", alerta.getNombrePaciente(), alerta.getRutPaciente());
         log.info("Anomalía : {} con valor {}", alerta.getSignoVital(), alerta.getValorLectura());
         log.info("==========================================================");

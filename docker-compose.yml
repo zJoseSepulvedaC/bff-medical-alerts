@@ -142,5 +142,65 @@ services:
       - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka-1:29092,kafka-2:29093,kafka-3:29094
     restart: on-failure
 
+  # ==========================================
+  # RabbitMQ (Colas)
+  # ==========================================
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672" # Web UI
+    environment:
+      RABBITMQ_DEFAULT_USER: user
+      RABBITMQ_DEFAULT_PASS: password
+
+  # ==========================================
+  # Identity as a Service (IDaaS) - Keycloak
+  # ==========================================
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0.0
+    container_name: keycloak
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    command: start-dev
+    ports:
+      - "8081:8080" # Usamos 8081 para no chocar con el backend 8080
+
+  # ==========================================
+  # API Manager - Kong (DB-less mode)
+  # ==========================================
+  kong:
+    image: kong:3.6.0
+    container_name: kong
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/declarative/kong.yml
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_ADMIN_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_LISTEN: 0.0.0.0:8001
+      KONG_ADMIN_GUI_URL: http://localhost:8002
+    ports:
+      - "8000:8000" # Proxy (Aquí se conecta Angular)
+      - "8001:8001" # Admin API
+      - "8002:8002" # Kong Manager GUI
+    volumes:
+      - ./kong.yml:/kong/declarative/kong.yml
+
+  # ==========================================
+  # Frontend Angular
+  # ==========================================
+  frontend:
+    build:
+      context: ./frontend
+    container_name: bff-medical-alerts-frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - kong
+
 volumes:
   oracle_data:

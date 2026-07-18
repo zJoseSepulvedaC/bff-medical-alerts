@@ -1,0 +1,76 @@
+<div class="dashboard-container">
+  <header class="header">
+    <div class="logo-area">
+      <h1>🏥 VitalStream Pro</h1>
+      <span class="badge">Sistema Cloud Native</span>
+    </div>
+    <div class="user-profile">
+      <span class="secure-badge">🔒 Protegido por IDaaS (Keycloak)</span>
+      <button class="logout-btn">Cerrar Sesión</button>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <section class="form-section">
+      <h2>Generar Nueva Señal Vital</h2>
+      <form (ngSubmit)="enviarSenal()" #vitalForm="ngForm" class="vital-form">
+        
+        <div class="form-group">
+          <label>RUT del Paciente</label>
+          <input type="text" [(ngModel)]="nuevaSenal.rutPaciente" name="rutPaciente" required pattern="\d{1,2}\.\d{3}\.\d{3}-[\dkK]" placeholder="Ej: 19.123.456-9" #rut="ngModel">
+          <div *ngIf="rut.invalid && (rut.dirty || rut.touched)" class="error-msg">El RUT es requerido y debe tener formato válido.</div>
+        </div>
+
+        <div class="form-group">
+          <label>Nombre del Paciente</label>
+          <input type="text" [(ngModel)]="nuevaSenal.nombrePaciente" name="nombrePaciente" required minlength="3" placeholder="Nombre completo" #nombre="ngModel">
+          <div *ngIf="nombre.invalid && (nombre.dirty || nombre.touched)" class="error-msg">El nombre es requerido.</div>
+        </div>
+
+        <div class="form-group">
+          <label>Signo Vital</label>
+          <select [(ngModel)]="nuevaSenal.signoVital" name="signoVital" required>
+            <option value="Ritmo Cardíaco">Ritmo Cardíaco</option>
+            <option value="Presión Arterial">Presión Arterial</option>
+            <option value="Saturación de Oxígeno">Saturación de Oxígeno</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Valor de Lectura</label>
+          <input type="number" [(ngModel)]="nuevaSenal.valorLectura" name="valorLectura" required min="0" placeholder="Ej: 120" #valor="ngModel">
+        </div>
+
+        <div class="form-group">
+          <label>Estado</label>
+          <select [(ngModel)]="nuevaSenal.estadoAlerta" name="estadoAlerta" required>
+            <option value="NORMAL">NORMAL</option>
+            <option value="CRITICO">CRÍTICO</option>
+          </select>
+        </div>
+
+        <button type="submit" [disabled]="!vitalForm.valid" class="submit-btn">
+          📡 Enviar Vía API Manager (Kong)
+        </button>
+      </form>
+      
+      <div *ngIf="mensajeExito" class="success-alert">
+        ✅ Señal enviada al orquestador. Revisando colas (RabbitMQ/Kafka)...
+      </div>
+    </section>
+
+    <section class="info-section">
+      <div class="architecture-card">
+        <h3>Arquitectura en Tiempo Real</h3>
+        <ul>
+          <li><strong>API Manager:</strong> Kong (Puerto 8000)</li>
+          <li><strong>Identity:</strong> Keycloak (Puerto 8081)</li>
+          <li><strong>Streaming:</strong> Apache Kafka</li>
+          <li><strong>Colas de Mensajería:</strong> RabbitMQ</li>
+          <li><strong>Base de Datos:</strong> Oracle Cloud</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+</div>
+<router-outlet />
