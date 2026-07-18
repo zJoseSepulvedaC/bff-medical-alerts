@@ -194,8 +194,7 @@ services:
   # Frontend Angular
   # ==========================================
   frontend:
-    build:
-      context: ./frontend
+    image: frontend-app:latest
     container_name: bff-medical-alerts-frontend
     ports:
       - "4200:80"
