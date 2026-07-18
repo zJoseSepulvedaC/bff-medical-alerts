@@ -25,8 +25,8 @@ export class AppComponent {
   };
 
   enviarSenal() {
-    // Apunta al API Manager Kong (puerto 8000)
-    const url = 'http://localhost:8000/api/v1/alertas';
+    // Apunta dinámicamente al API Manager Kong (puerto 8000) de la máquina AWS
+    const url = 'http://' + window.location.hostname + ':8000/api/v1/alertas';
     this.http.post(url, this.nuevaSenal).subscribe({
       next: (res) => {
         this.mensajeExito = true;
